@@ -57,6 +57,12 @@ public sealed class GooglePlacesUtil : IGooglePlacesUtil
 
     public async ValueTask<List<PlaceResult>> GetPlaces(string address, FieldTypes? additionalFieldTypes = null, CancellationToken cancellationToken = default)
     {
+        IEnumerable<PlaceResult> candidates = await Search(address, additionalFieldTypes, cancellationToken).NoSync();
+        return candidates.ToList();
+    }
+
+    private async ValueTask<IEnumerable<PlaceResult>> Search(string address, FieldTypes? additionalFieldTypes, CancellationToken cancellationToken)
+    {
         var request = new PlacesFindSearchRequest
         {
             Key = _apiKey,
@@ -79,14 +85,12 @@ public sealed class GooglePlacesUtil : IGooglePlacesUtil
         if (response.Status is not Status.Ok)
             throw new InvalidOperationException($"Google Places search request failed with status {response.Status}.");
 
-        List<PlaceResult> places = response.Candidates.ToList();
-
-        return places;
+        return response.Candidates;
     }
 
     public async ValueTask<PlaceResult?> GetPlace(string address, FieldTypes? additionalFieldTypes = null, CancellationToken cancellationToken = default)
     {
-        List<PlaceResult> places = await GetPlaces(address, additionalFieldTypes, cancellationToken).NoSync();
+        IEnumerable<PlaceResult> places = await Search(address, additionalFieldTypes, cancellationToken).NoSync();
 
         return places.FirstOrDefault();
     }
